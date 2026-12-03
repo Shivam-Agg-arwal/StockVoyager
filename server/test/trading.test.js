@@ -25,7 +25,8 @@ const py = http.createServer((req, res) => {
         if (req.url.startsWith("/ai")) {  // fake Groq
             if (aiMode === "quota") { res.statusCode = 429; res.setHeader("retry-after", "120"); return res.end('{"error":{"message":"Rate limit reached: requests per minute"}}'); }
             if (aiMode === "daily") { res.statusCode = 429; return res.end('{"error":{"message":"Rate limit reached for tokens per day (TPD)"}}'); }
-            return res.end(JSON.stringify({ choices: [{ message: { content: "Your portfolio is up." } }] }));
+            const content = aiMode === "offtopic" ? '{"topic":"off_topic","lang":"en","answer":""}' : '{"topic":"finance","lang":"en","answer":"Your portfolio is up."}';
+            return res.end(JSON.stringify({ choices: [{ message: { content } }] }));
         }
         res.statusCode = 404; res.end("{}");
     });
@@ -290,6 +291,13 @@ test("AI chat: answers, counts the daily allowance, explains quota errors, and r
     r = await ask();
     assert.match(r.body.message, /used up.*tomorrow/);
     // failed calls don't use up the user's questions
+    assert.equal((await call("GET", "/ai/status")).body.left, 19);
+
+    // off-topic questions get a fixed reply and don't use a question
+    aiMode = "offtopic";
+    r = await ask();
+    assert.equal(r.body.offTopic, true);
+    assert.match(r.body.answer, /only help with money and investing/);
     assert.equal((await call("GET", "/ai/status")).body.left, 19);
 
     aiMode = "ok";

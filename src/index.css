@@ -107,8 +107,8 @@ body { background: rgb(var(--page)); color: rgb(var(--ink)); font-feature-settin
 }
 
 /* App toasts (components/ui/AppToaster.jsx) */
-@keyframes sv-toast-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes sv-toast-out { to { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes sv-toast-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes sv-toast-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
 @keyframes sv-toast-bar { from { width: 100%; } to { width: 0%; } }
 .sv-toast-timer { width: 100%; animation: sv-toast-bar linear forwards; }
 .sv-toast:hover .sv-toast-timer { animation-play-state: paused; }

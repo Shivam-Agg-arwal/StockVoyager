@@ -13,7 +13,21 @@ export async function placeOrder(side, symbol, quantity) {
     try {
         const res = await axios.post(`${BASE}/stock/${side === "Buy" ? "buyStock" : "sellStock"}`, { symbol, quantity }, auth());
         saveUser(res.data.data);
-        toast.success(res.data.toastMessage, { duration: res.data.queued ? 6000 : 4000 });
+        const sym = String(symbol).replace(/\.US$/, "");
+        if (res.data.queued) {
+            toast.success(`Order placed: ${side.toLowerCase()} ${quantity} ${sym}`, {
+                description: res.data.toastMessage.replace(/^.*will fill at the open/, "Fills at the open").replace(/\.$/, ""),
+                action: { label: "Orders", to: "/dashboard/tradeCenter" },
+                duration: 6000,
+            });
+        } else {
+            // "Bought 3 ITC at ₹299.00 (profit ₹12.00) · charges ₹2.13" -> title + detail line
+            const [, rest = ""] = res.data.toastMessage.split(/ at (.*)/s);
+            toast.success(`${side === "Buy" ? "Bought" : "Sold"} ${quantity} ${sym}`, {
+                description: rest ? `At ${rest}` : undefined,
+                action: { label: "Portfolio", to: "/dashboard/portfolio" },
+            });
+        }
         window.dispatchEvent(new Event("sv:orders"));
         return res.data;
     } catch (err) {
@@ -27,7 +41,7 @@ export const getOrders = () => axios.get(`${BASE}/stock/orders`, auth()).then((r
 export async function cancelOrder(id) {
     try {
         const r = await axios.post(`${BASE}/stock/orders/${id}/cancel`, {}, auth());
-        toast.success(r.data.toastMessage);
+        toast.success("Order cancelled", { description: r.data.toastMessage.replace(/^Cancelled: /, "") });
         window.dispatchEvent(new Event("sv:orders"));
         return r.data;
     } catch (err) {
@@ -47,7 +61,7 @@ export const getIpos = () => axios.get(`${BASE}/ipo`, auth()).then((r) => r.data
 export async function applyIpo(symbol, lots) {
     try {
         const r = await axios.post(`${BASE}/ipo/apply`, { symbol, lots }, auth());
-        toast.success(r.data.toastMessage, { duration: 5000 });
+        toast.success("IPO application sent", { description: r.data.toastMessage.replace(/^Applied for /, "").trim(), duration: 5000 });
         return r.data;
     } catch (err) {
         toast.error(errText(err, "Couldn't apply. Try again."));

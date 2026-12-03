@@ -217,3 +217,26 @@ def us_profile(sym):
         }
     data = cached(f"usprof:{s}", 3600, load) if key else {"profile": {}, "metrics": {}, "news": []}
     return jsonify({**data, "quote": _safe(us_quote, s)})
+
+
+@bp.get("/search")
+def search():
+    """US stocks and ETFs matching a name or ticker (Finnhub symbol search), cached per query."""
+    q = (request.args.get("q") or "").strip()[:40]
+    key = _env("FINNHUB_API_KEY")
+    if len(q) < 2 or not key:
+        return jsonify([])
+
+    def load():
+        d = _get(f"https://finnhub.io/api/v1/search?q={urllib.parse.quote(q)}&exchange=US", {"X-Finnhub-Token": key})
+        out = []
+        for r in d.get("result", []):
+            sym = r.get("symbol") or ""
+            # plain listed tickers only (no share classes with dots, no warrants/units)
+            if r.get("type") not in ("Common Stock", "ETP") or not sym or "." in sym or len(sym) > 5:
+                continue
+            if len(sym) == 5 and sym[-1] in "FY":  # over-the-counter foreign shares, not on NYSE/Nasdaq
+                continue
+            out.append({"symbol": f"{sym}.US", "ticker": sym, "name": (r.get("description") or sym).title(), "type": "ETF" if r.get("type") == "ETP" else "US stock"})
+        return out[:6]
+    return jsonify(_safe(cached, f"ussearch:{q.lower()}", 3600, load, default=[]) or [])

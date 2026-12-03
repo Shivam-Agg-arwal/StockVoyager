@@ -9,7 +9,7 @@ const industryBy = new Map(industries.map((s) => [s.symbol, s.industry]));
 
 export const ALL_STOCKS = symbolMapping;
 
-export const companyName = (sym) => nameBy.get(sym) || sym;
+export const companyName = (sym) => nameBy.get(sym) || String(sym).replace(/\.US$/, "");
 export const industryOf = (sym) => (isUS(sym) ? "US stock" : isEtf(sym) ? "Exchange Traded Fund" : industryBy.get(sym) || "Other");
 
 // Broad sectors so a donut has a handful of slices, not 150 industries.

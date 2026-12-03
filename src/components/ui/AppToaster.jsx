@@ -1,15 +1,20 @@
-// App-styled toasts: a quiet card with a tinted icon, the app's font and colours (light and dark),
-// a close button, and a thin bar showing how long it stays. Placed below the top bar, or above the phone tab bar.
+// App toasts: a compact, dark "inverse" pill (light in dark mode) with a title, an optional second line,
+// and optional actions like "View" or "Undo". Bottom-centre on every screen, above the phone tab bar.
+//
+// Use the normal react-hot-toast calls; extra options are read from the toast:
+//   toast.success("Added TCS to your watchlist", { description: "…", action: { label: "View", to: "/dashboard/watchlist" }, undo: () => … })
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Toaster, ToastBar, toast } from "react-hot-toast";
 import { FiCheck, FiX, FiAlertCircle, FiInfo } from "react-icons/fi";
 
-const KIND = {
-    success: { icon: <FiCheck />, tint: "bg-upsoft text-up", bar: "bg-up" },
-    error: { icon: <FiAlertCircle />, tint: "bg-downsoft text-down", bar: "bg-down" },
-    loading: { icon: <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />, tint: "bg-soft text-accent", bar: "bg-accent" },
-    blank: { icon: <FiInfo />, tint: "bg-soft text-accent", bar: "bg-accent" },
+const ICON = {
+    success: <FiCheck />,
+    error: <FiAlertCircle />,
+    loading: <span className="block w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />,
+    blank: <FiInfo />,
 };
+const TINT = { success: "text-[#3fd8a5] dark:text-up", error: "text-[#ff8a8d] dark:text-down", loading: "text-[#8cc0ff] dark:text-accent", blank: "text-[#8cc0ff] dark:text-accent" };
 
 function useIsPhone() {
     const q = "(max-width: 767px)";
@@ -25,37 +30,57 @@ function useIsPhone() {
 
 export default function AppToaster() {
     const phone = useIsPhone();
+    const navigate = useNavigate();
     return (
         <Toaster
-            position={phone ? "bottom-center" : "top-right"}
-            gutter={10}
-            containerStyle={phone ? { bottom: "calc(76px + env(safe-area-inset-bottom, 0px))" } : { top: 76, right: 20 }}
+            position="bottom-center"
+            gutter={8}
+            containerStyle={{ bottom: phone ? "calc(80px + env(safe-area-inset-bottom, 0px))" : 28 }}
             toastOptions={{
                 duration: 4000,
                 success: { duration: 3500 },
-                error: { duration: 5500 },
-                // the look comes from the classes below; clear the library's own card
-                style: { background: "transparent", boxShadow: "none", padding: 0, maxWidth: 400 },
+                error: { duration: 6000 },
+                style: { background: "transparent", boxShadow: "none", padding: 0, maxWidth: 440 },
             }}
         >
             {(t) => (
-                <ToastBar toast={t} style={{ ...t.style, animation: t.visible ? "sv-toast-in .28s cubic-bezier(.2,.8,.2,1)" : "sv-toast-out .2s ease-in forwards" }}>
+                <ToastBar toast={t} style={{ ...t.style, animation: t.visible ? "sv-toast-in .32s cubic-bezier(.2,.9,.25,1)" : "sv-toast-out .18s ease-in forwards" }}>
                     {({ message }) => {
-                        const k = KIND[t.type] || KIND.blank;
+                        const kind = ICON[t.type] ? t.type : "blank";
+                        // one-line server messages like "Not enough virtual cash: this order costs …" become title + detail
+                        let title = message, detail = t.description;
+                        if (!detail && typeof t.message === "string") {
+                            const i = t.message.indexOf(": ");
+                            if (i >= 6 && i <= 48) {
+                                title = t.message.slice(0, i);
+                                const rest = t.message.slice(i + 2);
+                                detail = rest.charAt(0).toUpperCase() + rest.slice(1);
+                            }
+                        }
+                        const close = () => toast.dismiss(t.id);
+                        const actions = [
+                            t.undo && { label: "Undo", run: () => { close(); t.undo(); } },
+                            t.action && { label: t.action.label, run: () => { close(); if (t.action.to) navigate(t.action.to); else t.action.onClick?.(); } },
+                        ].filter(Boolean);
                         return (
                             <div role={t.type === "error" ? "alert" : "status"}
-                                className="sv-toast relative overflow-hidden flex items-start gap-3 w-[min(400px,calc(100vw-32px))] rounded-2xl border border-line bg-surface/95 backdrop-blur shadow-pop pl-3 pr-2 py-3 text-ink">
-                                <span className={`mt-px w-7 h-7 shrink-0 rounded-full grid place-items-center text-[15px] ${k.tint}`}>{k.icon}</span>
-                                <div className="flex-1 min-w-0 text-[14px] leading-snug pt-1 [&>div]:!m-0 [&>div]:!justify-start [&>div]:!text-left">{message}</div>
+                                className="flex items-center gap-3 w-[min(440px,calc(100vw-24px))] rounded-[14px] bg-[#0f1b2d] dark:bg-[#eef3fb] text-white dark:text-[#0a1628] pl-3.5 pr-1.5 py-2 shadow-[0_18px_40px_-14px_rgba(5,15,35,.55),0_0_0_1px_rgba(255,255,255,.06)]">
+                                <span className={`text-[16px] shrink-0 ${TINT[kind]}`} aria-hidden="true">{ICON[kind]}</span>
+                                <div className="flex-1 min-w-0 py-1">
+                                    <div className="text-[13.5px] font-medium leading-snug [&>div]:!m-0 [&>div]:!justify-start [&>div]:!text-left">{title}</div>
+                                    {detail && <div className="text-[12.5px] leading-snug opacity-65 mt-0.5">{detail}</div>}
+                                </div>
+                                {actions.map((a) => (
+                                    <button key={a.label} type="button" onClick={a.run}
+                                        className="shrink-0 h-8 px-2.5 rounded-lg text-[13px] font-semibold text-[#8cc0ff] dark:text-accent hover:bg-white/10 dark:hover:bg-black/5 transition">
+                                        {a.label}
+                                    </button>
+                                ))}
                                 {t.type !== "loading" && (
-                                    <button type="button" onClick={() => toast.dismiss(t.id)} aria-label="Dismiss"
-                                        className="w-7 h-7 shrink-0 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-sunken transition">
+                                    <button type="button" onClick={close} aria-label="Dismiss"
+                                        className="shrink-0 w-8 h-8 grid place-items-center rounded-lg opacity-50 hover:opacity-100 hover:bg-white/10 dark:hover:bg-black/5 transition">
                                         <FiX />
                                     </button>
-                                )}
-                                {t.type !== "loading" && t.visible && (
-                                    <span aria-hidden="true" className={`sv-toast-timer absolute left-0 bottom-0 h-[2px] opacity-60 ${k.bar}`}
-                                        style={{ animationDuration: `${t.duration || 4000}ms` }} />
                                 )}
                             </div>
                         );
