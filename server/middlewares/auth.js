@@ -6,10 +6,9 @@ require("dotenv").config();
 exports.auth=async(req,res,next)=>{
     try{
         //extracting token from bearer || cookie || body 
-        const token = req.cookies.token || req.body.token || req.header("Authorization").replace("Bearer ", "");
-        console.log("Token",token);
+        const token = req.cookies.token || (req.body && req.body.token) || (req.header("Authorization") || "").replace("Bearer ", "");
         if(!token){
-            return res.status(500).json({
+            return res.status(401).json({
                 success:false,
                 message:"TOKEN NOT FOUND",
             })
@@ -20,9 +19,10 @@ exports.auth=async(req,res,next)=>{
             const decodedtoken=jwt.verify(token,process.env.JWT_SECRET);
             req.user=decodedtoken
         }catch(error){
-            return res.status(500).json({
+            return res.status(401).json({
                 success:false,
                 message:"Error in token",
+                toastMessage:"Your session has expired. Log in again.",
                 error
             })
         }
@@ -39,3 +39,12 @@ exports.auth=async(req,res,next)=>{
     }
 }
 
+
+// Batch/cron endpoints: only callable with the CRON_KEY from server/.env (disabled if unset).
+exports.requireCronKey = (req, res, next) => {
+    const key = process.env.CRON_KEY;
+    if (!key || req.header("x-cron-key") !== key) {
+        return res.status(403).json({ success: false, message: "Forbidden" });
+    }
+    next();
+};

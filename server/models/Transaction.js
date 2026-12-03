@@ -28,8 +28,14 @@ const transactionSchema=new mongoose.Schema({
     },
     orderType:{
         type:String,
-        enum:["Buy","Sell"]
+        // Buy/Sell are trades; the rest are wallet events shown in history
+        enum:["Buy","Sell","Dividend","Bonus","Split","IPO","Refund"]
     },
+    // brokerage, taxes and fees for this trade (0 when charges are off)
+    charges:{ type:Number, default:0 },
+    chargeItems:[{ label:String, amount:Number, _id:false }],
+    // short explanation for non-trade entries, e.g. "Dividend ₹8 per share"
+    note:{ type:String },
 
     //status buy / sell 
     

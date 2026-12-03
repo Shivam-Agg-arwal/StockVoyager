@@ -2,6 +2,10 @@ const nodemailer=require('nodemailer');
 require("dotenv").config();
 exports.mailSender=async(email,title,body)=>{
     try{
+        if(!process.env.MAIL_HOST){
+            console.log(`[mail disabled] to=${email} subject="${title}" body=${body}`);
+            return null;
+        }
         const transporter=nodemailer.createTransport({
             host:process.env.MAIL_HOST,
             auth:{
@@ -9,8 +13,8 @@ exports.mailSender=async(email,title,body)=>{
                 pass:process.env.MAIL_PASS,
             }
         });
-        const info=transporter.sendMail({
-            from:"StockWave : Begin Your Journey With Stocks",
+        const info=await transporter.sendMail({
+            from:`StockVoyager <${process.env.MAIL_FROM || process.env.MAIL_USER}>`,
             to:`${email}`,
             subject:`${title}`,
             html:`${body}`

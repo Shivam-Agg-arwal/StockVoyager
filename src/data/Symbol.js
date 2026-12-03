@@ -1,3 +1,6 @@
+import { ETFS } from "./etfs";
+import { US_STOCKS } from "./usStocks";
+
 export const symbolMapping = [
     {
         SYMBOL: "20MICRONS",
@@ -7898,4 +7901,6 @@ export const symbolMapping = [
         SYMBOL: "ZYDUSWELL",
         COMPANY_NAME: "Zydus Wellness Limited",
     },
+    ...ETFS.map((e) => ({ SYMBOL: e.symbol, COMPANY_NAME: e.name })),
+    ...US_STOCKS.map((e) => ({ SYMBOL: e.symbol, COMPANY_NAME: `${e.name} (US)` })),
 ];

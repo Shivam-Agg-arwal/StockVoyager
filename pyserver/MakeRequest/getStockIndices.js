@@ -1,6 +1,6 @@
 export default async function fetchIndices() {
     try {
-        const response = await fetch('http://localhost:3000/get_indices', {
+        const response = await fetch((import.meta.env.VITE_PY_URL || 'http://localhost:5001') + '/get_indices', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

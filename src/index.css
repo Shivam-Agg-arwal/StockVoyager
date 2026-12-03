@@ -1,7 +1,61 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Nunito:wght@400;600;700&family=Poppins:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ---- Design tokens (RGB triplets so Tailwind opacity modifiers work) ---- */
+:root {
+  --page: 246 248 252;      /* app background */
+  --surface: 255 255 255;   /* cards, bars */
+  --sunken: 241 243 247;    /* segmented controls, inputs */
+  --ink: 10 22 40;          /* primary text */
+  --muted: 123 138 160;     /* secondary text */
+  --faint: 176 188 204;
+  --line: 233 237 243;      /* hairlines */
+  --soft: 239 245 255;      /* blue tint */
+  --accent: 0 107 237;      /* theme blue #006BED */
+  --up: 31 157 122;
+  --down: 224 70 74;
+  --upsoft: 231 246 240;
+  --downsoft: 253 236 237;
+  --gold: 154 116 0;
+  --goldsoft: 253 246 227;
+  color-scheme: light;
+}
+.dark {
+  --page: 9 14 24;
+  --surface: 16 24 38;
+  --sunken: 23 33 50;
+  --ink: 232 238 247;
+  --muted: 138 154 178;
+  --faint: 84 100 124;
+  --line: 32 45 66;
+  --soft: 18 38 70;
+  --accent: 77 155 255;
+  --up: 60 199 159;
+  --down: 255 107 110;
+  --upsoft: 14 48 40;
+  --downsoft: 60 22 26;
+  --gold: 240 196 80;
+  --goldsoft: 56 44 12;
+  color-scheme: dark;
+}
+
+html { font-family: "Geist", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: rgb(var(--page)); color: rgb(var(--ink)); font-feature-settings: "ss01" 1; }
+.tnum { font-variant-numeric: tabular-nums; }
+.label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 500; color: rgb(var(--muted)); }
+::selection { background: rgb(var(--accent) / .18); }
+
+/* ---- Legacy screens in dark mode (stock page, settings, games not yet redesigned) ---- */
+.dark .bg-white, .dark .bg-light { background-color: rgb(var(--surface)) !important; }
+.dark .bg-bgWhite { background-color: rgb(var(--page)) !important; }
+.dark .text-black { color: rgb(var(--ink)) !important; }
+.dark .border-black, .dark .border-grey, .dark .border-settingBlack { border-color: rgb(var(--line)) !important; }
+.dark input:not([type=range]):not([type=checkbox]), .dark select, .dark textarea { background-color: rgb(var(--sunken)); color: rgb(var(--ink)); border-color: rgb(var(--line)); }
+.dark .apexcharts-text, .dark .apexcharts-legend-text { fill: rgb(var(--muted)) !important; color: rgb(var(--muted)) !important; }
+.dark .apexcharts-gridline { stroke: rgb(var(--line)) !important; }
+.dark .apexcharts-tooltip { background: rgb(var(--surface)) !important; color: rgb(var(--ink)) !important; border-color: rgb(var(--line)) !important; }
 
 
 

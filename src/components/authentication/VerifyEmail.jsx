@@ -1,108 +1,92 @@
-import React, { useState } from "react";
+// A3: six boxes that auto-advance, accept paste, and a resend timer.
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import OtpInput from "react-otp-input";
-import toast, { Toaster } from "react-hot-toast";
 import { useSelector } from "react-redux";
-import { authenticationEndpoints } from "../../api/api";
 import axios from "axios";
+import toast from "react-hot-toast";
+import { authenticationEndpoints } from "../../api/api";
+import { Button, cx } from "../ui";
+import { AuthLayout, apiError } from "./AuthKit";
 
-const VerifyEmail = () => {
+const LEN = 6, WAIT = 30;
+
+export default function VerifyEmail() {
     const navigate = useNavigate();
-    const [otp, setOtp] = useState("");
-    const { signupData } = useSelector((state) => state.auth);
+    const { signupData } = useSelector((s) => s.auth);
+    const [digits, setDigits] = useState(Array(LEN).fill(""));
+    const [busy, setBusy] = useState(false);
+    const [wait, setWait] = useState(WAIT);
+    const [error, setError] = useState("");
+    const refs = useRef([]);
 
-    const { SIGNUP_API, SENDOTP_API } = authenticationEndpoints;
+    useEffect(() => { refs.current[0]?.focus(); }, []);
+    useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(id); }, [wait]);
 
-    const handleSubmit = async () => {
-        // Handle submission of OTP
-        try {
-            const formData = new FormData();
-            formData.append("email", signupData.email);
-            formData.append("firstName", signupData.firstName);
-            formData.append("lastName", signupData.lastName);
-            formData.append("password", signupData.password);
-            formData.append("confirmPassword", signupData.confirmPassword);
-            formData.append("otp", otp);
-            console.log(...formData);
-            const response = await axios.post(SIGNUP_API, formData);
-            if (response.data.success) {
-                navigate("/login");
-                toast.success(response.data.toastMessage);
-            }
-        } catch (error) {
-            if (
-                error.response &&
-                error.response.data &&
-                error.response.data.toastMessage
-            ) {
-                toast.error(error.response.data.toastMessage);
-            } else {
-                toast.error("Signup failed");
-            }
-        }
+    const code = digits.join("");
+    const setAt = (i, v) => setDigits((d) => { const n = [...d]; n[i] = v; return n; });
+
+    const onChange = (i, v) => {
+        const only = v.replace(/\D/g, "");
+        setError("");
+        if (only.length > 1) return fill(only, i);
+        setAt(i, only);
+        if (only && i < LEN - 1) refs.current[i + 1]?.focus();
+    };
+    const fill = (text, from = 0) => {
+        const chars = text.replace(/\D/g, "").slice(0, LEN - from).split("");
+        setDigits((d) => { const n = [...d]; chars.forEach((c, k) => { n[from + k] = c; }); return n; });
+        refs.current[Math.min(LEN - 1, from + chars.length)]?.focus();
+    };
+    const onKey = (i, e) => {
+        if (e.key === "Backspace" && !digits[i] && i > 0) { refs.current[i - 1]?.focus(); setAt(i - 1, ""); }
+        if (e.key === "ArrowLeft" && i > 0) refs.current[i - 1]?.focus();
+        if (e.key === "ArrowRight" && i < LEN - 1) refs.current[i + 1]?.focus();
     };
 
-    const handleResendOTP = async () => {
+    const submit = async (e) => {
+        e?.preventDefault();
+        if (code.length < LEN) { setError("Enter all 6 digits"); return; }
+        setBusy(true);
         try {
-            const { email } = signupData; // Assuming signupData is accessible here
-            const response = await axios.post(SENDOTP_API, { email });
-            if (response.data.success) {
-                toast.success("OTP resent successfully");
-            } else {
-                toast.error("Failed to resend OTP");
-            }
-        } catch (error) {
-            console.error("Error occurred while resending OTP:", error);
-            toast.error("Failed to resend OTP");
+            const fd = new FormData();
+            ["email", "firstName", "lastName", "password", "confirmPassword"].forEach((k) => fd.append(k, signupData[k]));
+            fd.append("otp", code);
+            const res = await axios.post(authenticationEndpoints.SIGNUP_API, fd);
+            if (res.data.success) { toast.success("Account created. Log in to start."); navigate("/login"); }
+        } catch (err) {
+            setError(err?.response?.data?.toastMessage || "That code didn't work. Check it and try again.");
         }
+        setBusy(false);
+    };
+    useEffect(() => { if (code.length === LEN && !busy) submit(); }, [code]); // eslint-disable-line
+
+    const resend = async () => {
+        try {
+            const res = await axios.post(authenticationEndpoints.SENDOTP_API, { email: signupData.email });
+            if (res.data.success) { toast.success("New code sent"); setWait(WAIT); setDigits(Array(LEN).fill("")); refs.current[0]?.focus(); }
+        } catch (err) { apiError(err, "Couldn't resend the code"); }
     };
 
     return (
-        <div className="flex items-center justify-center h-screen w-full bg-bgWhite">
-            <div className="flex flex-col bg-white rounded-lg p-5 gap-2">
-                <h2 className="text-xl font-semibold">Verify Email</h2>
-                <div className="mx-auto w-11/12 mt-8 pr-10">
-                    <div className="flex flex-col gap-2">
-                        <p className="text-sm font-semibold">
-                            The verification code has been sent to you. Enter
-                            the code below
-                        </p>
-                    </div>
-
-                    <div className="text-lg flex space-x-8 mt-5">
-                        <OtpInput
-                            value={otp}
-                            onChange={setOtp}
-                            numInputs={6}
-                            renderSeparator={<span className="mx-1">-</span>}
-                            renderInput={(props) => <input {...props} />}
-                            id="otpstyle"
-                            inputStyle="inputStyle"
-                        />
-                    </div>
-                    <div>
-                        <p className="text-xs mt-3">
-                            Didn't receive the OTP?{" "}
-                            <button onClick={handleResendOTP}>
-                                <span className="font-bold  hover:text-theme">
-                                    Resend OTP
-                                </span>
-                            </button>
-                        </p>
-                    </div>
-
-                    <div className="flex justify-end my-5 ">
-                        <button
-                            onClick={handleSubmit}
-                            className="text-white bg-btnBlue px-6 py-2 rounded-md hover:scale-95 transition-all duration-200 opacity-85 w-fit font-semibold"
-                        >
-                            Verify
-                        </button>
-                    </div>
+        <AuthLayout title="Check your email" subtitle={<>We sent a 6-digit code to <b className="text-ink font-medium">{signupData?.email}</b>.</>}
+            footer={<button type="button" onClick={() => navigate("/signup")} className="text-accent font-medium hover:underline">Use a different email</button>}>
+            <form onSubmit={submit} className="flex flex-col gap-5">
+                <div className="flex justify-between gap-2" onPaste={(e) => { e.preventDefault(); fill(e.clipboardData.getData("text")); }}>
+                    {digits.map((d, i) => (
+                        <input key={i} ref={(el) => (refs.current[i] = el)} value={d} inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"}
+                            aria-label={`Digit ${i + 1}`} maxLength={LEN} onChange={(e) => onChange(i, e.target.value)} onKeyDown={(e) => onKey(i, e)}
+                            className={cx("w-12 h-14 sm:w-14 sm:h-16 rounded-xl border bg-surface text-center text-2xl font-semibold tnum outline-none transition",
+                                error ? "border-down/60" : d ? "border-accent/50 bg-soft/50" : "border-line", "focus:border-accent focus:ring-4 focus:ring-accent/10")} />
+                    ))}
                 </div>
-            </div>
-        </div>
+                {error && <p className="text-sm text-down -mt-2">{error}</p>}
+                <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? "Checking…" : "Verify and create account"}</Button>
+                <div className="text-sm text-center text-muted">
+                    Didn't get it?{" "}
+                    {wait > 0 ? <span className="tnum">Resend in 0:{String(wait).padStart(2, "0")}</span>
+                        : <button type="button" onClick={resend} className="text-accent font-medium hover:underline">Resend code</button>}
+                </div>
+            </form>
+        </AuthLayout>
     );
-};
-
-export default VerifyEmail;
+}

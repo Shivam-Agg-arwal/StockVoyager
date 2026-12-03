@@ -1,3 +1,4 @@
+const { requireCronKey } = require("../middlewares/auth");
 const express = require("express");
 const router = express.Router();
 
@@ -9,6 +10,6 @@ const {
 const { auth } = require("../middlewares/auth");
 
 router.post("/addToGraph", auth, addToGraph);
-router.post("/updateEveryoneGraph", updateEveryonesGraph);
+router.post("/updateEveryoneGraph", requireCronKey, updateEveryonesGraph);
 
 module.exports = router;

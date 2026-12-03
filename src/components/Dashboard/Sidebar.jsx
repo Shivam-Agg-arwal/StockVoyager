@@ -1,157 +1,104 @@
 import React, { useState } from "react";
-import { MdDashboard } from "react-icons/md";
+import { MdDashboard, MdOutlineSettings } from "react-icons/md";
 import { RiStockLine } from "react-icons/ri";
 import { CiStopwatch } from "react-icons/ci";
 import { FaHandHoldingDollar } from "react-icons/fa6";
-import { MdOutlineSettings } from "react-icons/md";
-import { SlWallet } from "react-icons/sl";
-import { GiCalculator } from "react-icons/gi";
-import { GiGamepad } from "react-icons/gi";
-
-import { useDispatch, useSelector } from "react-redux";
+import { GiCalculator, GiGamepad } from "react-icons/gi";
+import { VscSignOut } from "react-icons/vsc";
+import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import { setToken } from "../slices/authSlice";
 import { setUser } from "../slices/profileSlice";
 import ConfirmationModal from "../common/ConfirmationModal";
-import { VscSignOut } from "react-icons/vsc";
 
-import toast from "react-hot-toast";
+// Same icon-only sidebar as before. G6: hover/focus shows a small label.
+export const ITEMS = [
+    { to: "/dashboard/profile", label: "Dashboard", icon: <MdDashboard /> },
+    { to: "/dashboard/tradeCenter", label: "Trade Center", icon: <FaHandHoldingDollar />, also: ["/dashboard/stockView"] },
+    { to: "/dashboard/portfolio", label: "Portfolio", icon: <RiStockLine /> },
+    { to: "/dashboard/watchlist", label: "Watchlist", icon: <CiStopwatch /> },
+    { to: "/dashboard/gamingHub", label: "Games", icon: <GiGamepad />, prefix: true },
+    { to: "/dashboard/investmentCalculator", label: "Calculator", icon: <GiCalculator /> },
+    { to: "/dashboard/setting", label: "Settings", icon: <MdOutlineSettings /> },
+];
 
-const Sidebar = () => {
+function Tip({ label, children }) {
+    return (
+        <div className="relative group flex justify-center">
+            {children}
+            <span role="tooltip" className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 whitespace-nowrap rounded-md bg-[#0a1628] dark:bg-[#e8eef7] px-2.5 py-1 text-xs font-medium text-white dark:text-[#0a1628] opacity-0 -translate-x-1 transition duration-150 group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 shadow-pop">
+                {label}
+            </span>
+        </div>
+    );
+}
+
+// Log out with the confirmation dialog; shared by the sidebar and the phone tab bar.
+export function useLogout() {
     const navigate = useNavigate();
-    const location = useLocation();
     const dispatch = useDispatch();
-
+    const [confirmationModal, setConfirmationModal] = useState(null);
     const logout = () => {
         dispatch(setToken(null));
         dispatch(setUser(null));
-
         localStorage.clear();
-        toast.success("Logged Out");
+        toast.success("Logged out");
         navigate("/login");
     };
-    const [confirmationModal, setConfirmationModal] = useState(null);
+    const ask = () =>
+        setConfirmationModal({
+            text1: "Log out of StockVoyager?",
+            text2: "Your portfolio, watchlists and credits are saved. Log back in any time to pick up where you left off.",
+            btnText1: "Log out",
+            btnHandler1: logout,
+            btnText2: "Cancel",
+            btnHandler2: () => setConfirmationModal(null),
+        });
+    const dialog = confirmationModal ? <ConfirmationModal confirmationModal={confirmationModal} /> : null;
+    return { ask, dialog };
+}
+
+export const isActivePath = (pathname, it) =>
+    pathname === it.to || (it.prefix && pathname.startsWith(it.to)) || (it.also || []).some((p) => pathname.startsWith(p));
+
+const Sidebar = () => {
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const { ask, dialog } = useLogout();
+    const isActive = (it) => isActivePath(pathname, it);
+
     return (
-        <div className="flex flex-col bg-white relative w-[60px] min-h-screen h-auto justify-between items-center border-grey border-r-2 md:py-4">
-            <div className="flex flex-col justify-evenly flex-grow max-h-56 ">
-                <div className="flex flex-col justify-between flex-grow gap-6">
-                    <div className="flex flex-col gap-6">
-                        <div
-                            className={`${
-                                location.pathname === "/dashboard/profile"
-                                    ? "text-blue"
-                                    : "text-grey"
-                            } text-3xl cursor-pointer transition-colors duration-300 hover:text-theme`}
-                            onClick={() => {
-                                navigate("/dashboard/profile");
-                            }}
+        <aside className="hidden md:block bg-surface border-r border-line w-[60px] shrink-0">
+        <nav aria-label="Main" className="sticky top-16 flex flex-col w-[60px] h-[calc(100vh-4rem)] items-center py-5">
+            <div className="flex flex-col gap-6">
+                {ITEMS.map((it) => (
+                    <Tip key={it.to} label={it.label}>
+                        <button
+                            type="button"
+                            aria-label={it.label}
+                            aria-current={isActive(it) ? "page" : undefined}
+                            onClick={() => navigate(it.to)}
+                            className={`text-[28px] transition-colors duration-300 hover:text-theme dark:hover:text-accent focus-visible:outline-none focus-visible:text-theme ${isActive(it) ? "text-blue dark:text-accent" : "text-grey"}`}
                         >
-                            <MdDashboard />
-                        </div>
-
-                        <div
-                            className={`${
-                                location.pathname === "/dashboard/tradeCenter"
-                                    ? "text-blue"
-                                    : "text-grey"
-                            } text-3xl cursor-pointer transition-colors duration-300 hover:text-theme`}
-                            onClick={() => {
-                                navigate("/dashboard/tradeCenter");
-                            }}
-                        >
-                            <FaHandHoldingDollar />
-                        </div>
-                        <div
-                            className={`${
-                                location.pathname === "/dashboard/portfolio"
-                                    ? "text-blue"
-                                    : "text-grey"
-                            } text-3xl cursor-pointer transition-colors duration-300 hover:text-theme`}
-                            onClick={() => {
-                                navigate("/dashboard/portfolio");
-                            }}
-                        >
-                            <RiStockLine />
-                        </div>
-
-                        <div
-                            className={`${
-                                location.pathname === "/dashboard/watchlist"
-                                    ? "text-blue"
-                                    : "text-grey"
-                            } text-3xl cursor-pointer transition-colors duration-300 hover:text-theme`}
-                            onClick={() => {
-                                navigate("/dashboard/watchlist");
-                            }}
-                        >
-                            <CiStopwatch />
-                        </div>
-
-                        <div
-                            className={`${
-                                location.pathname === "/dashboard/gamingHub"
-                                    ? "text-blue"
-                                    : "text-grey"
-                            } text-3xl cursor-pointer transition-colors duration-300 hover:text-theme`}
-                            onClick={() => {
-                                navigate("/dashboard/gamingHub");
-                            }}
-                        >
-                            <GiGamepad />
-                        </div>
-                        <div
-                            className={`${
-                                location.pathname ===
-                                "/dashboard/investmentCalculator"
-                                    ? "text-blue"
-                                    : "text-grey"
-                            } text-3xl cursor-pointer transition-colors duration-300 hover:text-theme`}
-                            onClick={() => {
-                                navigate("/dashboard/investmentCalculator");
-                            }}
-                        >
-                            <GiCalculator />
-                        </div>
-
-                        <div
-                            className={`${
-                                location.pathname === "/dashboard/setting"
-                                    ? "text-blue"
-                                    : "text-grey"
-                            } text-3xl cursor-pointer transition-colors duration-300 hover:text-theme`}
-                            onClick={() => {
-                                navigate("/dashboard/setting");
-                            }}
-                        >
-                            <MdOutlineSettings />
-                        </div>
-                        <div
-                            className="text-grey text-3xl cursor-pointer transition-colors duration-200 hover:text-theme"
-                            onClick={() => {
-                                setConfirmationModal({
-                                    text1: "Are you sure?",
-                                    text2: "You will be logged out!",
-                                    btnText1: "Logout",
-                                    btnHandler1: () => {
-                                        logout();
-                                    },
-                                    btnText2: "Cancel",
-                                    btnHandler2: () => {
-                                        setConfirmationModal(null);
-                                    },
-                                });
-                            }}
-                        >
-                            <VscSignOut className="" />
-                        </div>
-                    </div>
-                </div>
+                            {it.icon}
+                        </button>
+                    </Tip>
+                ))}
+                <Tip label="Log out">
+                    <button
+                        type="button"
+                        aria-label="Log out"
+                        className="text-grey text-[28px] transition-colors duration-200 hover:text-theme"
+                        onClick={ask}
+                    >
+                        <VscSignOut />
+                    </button>
+                </Tip>
             </div>
-
-            {confirmationModal ? (
-                <ConfirmationModal confirmationModal={confirmationModal} />
-            ) : null}
-        </div>
+            {dialog}
+        </nav>
+        </aside>
     );
 };
 

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { mailSender } = require('../utils/MailSender');
+const { emailTemplate } = require('../utils/emailTemplate');
 
 const otpSchema=new mongoose.Schema({
     email:{
@@ -9,6 +10,8 @@ const otpSchema=new mongoose.Schema({
     otp:{
         type:String,
     },
+    // wrong guesses so far
+    attempts:{ type:Number, default:0 },
     createdAt:{
         type:Date,
         default:Date.now,
@@ -19,8 +22,7 @@ const otpSchema=new mongoose.Schema({
 // function to send verification email
 async function sendVerificationEmail(email,otp){
     try{
-        const mailresponse=mailSender(email,"Verfication Email for StockWave ",otp);
-        console.log("Email sent successfully");
+        await mailSender(email, `${otp} is your StockVoyager code`, emailTemplate("Verify your email", `<p>Use this code to finish signing up. It works for 5 minutes.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:20px 0;color:#0e1a2e">${otp}</p><p style="color:#5d6b82;font-size:13px">If you didn't try to sign up, you can ignore this email.</p>`));
     }
     catch(error){
         console.log("Error occured while sending email ",error);
@@ -28,7 +30,7 @@ async function sendVerificationEmail(email,otp){
 }
 // pre middleware to call verfication function :before saving
 otpSchema.pre("save",async function(next){
-    await sendVerificationEmail(this.email,this.otp);
+    if (this.isNew) await sendVerificationEmail(this.email,this.otp);
     next();
 })
 

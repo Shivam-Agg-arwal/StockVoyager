@@ -44,7 +44,8 @@ exports.deleteTransaction = async (req, res) => {
 
         await userDetails.save();
 
-        await Transaction.findByIdAndDelete(transactionID);
+        // only delete a record that belongs to this user
+        await Transaction.deleteOne({ _id: transactionID, user: userID });
 
         const updatedUser = await User.findById(userID)
             .populate("additionalDetails")

@@ -1,3 +1,4 @@
+const { rateLimit } = require("../middlewares/rateLimit");
 const express = require('express');
 const router=express.Router();
 
@@ -38,9 +39,12 @@ const {
 
 /************************************************************************************************************ */
 
-router.post("/sendOTP",sendOTP);
-router.post("/signUp",signUp);
-router.post("/login",login);
+router.post("/sendOTP",rateLimit({ max: 5 }),sendOTP);
+router.post("/signUp",rateLimit({ max: 10 }),signUp);
+router.post("/login",rateLimit({ max: 10, message: "Too many login attempts. Wait 15 minutes and try again." }),login);
+const { startDemo, googleLogin } = require("../controllers/Demo");
+router.post("/demo", startDemo);
+router.post("/google", googleLogin);
 router.post("/changePassword",auth,changePassword);
 
 /**************************************************************************************************************************************** */
@@ -51,8 +55,8 @@ router.post("/changePassword",auth,changePassword);
 
 
 
-router.post("/resetPassword",resetPassword);
-router.post("/resetPasswordToken",resetPasswordToken);
+router.post("/resetPassword",rateLimit({ max: 10 }),resetPassword);
+router.post("/resetPasswordToken",rateLimit({ max: 5 }),resetPasswordToken);
 
 module.exports=router;
 

@@ -8,6 +8,13 @@ import pandas as pd
 app = Flask(__name__)
 CORS(app)
 
+from market import bp as market_bp
+app.register_blueprint(market_bp)
+from stockinfo import bp as stockinfo_bp
+app.register_blueprint(stockinfo_bp)
+from world import bp as world_bp
+app.register_blueprint(world_bp)
+
 
 def get_stock_current_price(symbol):
     try:
@@ -28,6 +35,27 @@ def get_stock_current_price(symbol):
         return {'error': str(e)}
 
 
+def _indian(n):
+    s = str(int(round(n)))
+    if len(s) <= 3:
+        return s
+    head, tail = s[:-3], s[-3:]
+    parts = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:]); head = head[:-2]
+    if head:
+        parts.insert(0, head)
+    return ",".join(parts) + "," + tail
+
+
+def _lakh_crore(n):
+    if n >= 1e7:
+        return f"{n / 1e7:.2f} Cr"
+    if n >= 1e5:
+        return f"{n / 1e5:.2f} L"
+    return _indian(n)
+
+
 def get_stock_details(symbol):
     try:
         stock_data = nse_eq(symbol)
@@ -38,12 +66,20 @@ def get_stock_details(symbol):
             day_range_low = stock_data['priceInfo'].get('intraDayHighLow', {}).get('min', 'N/A')
             year_range_high = stock_data['priceInfo'].get('weekHighLow', {}).get('max', 'N/A')
             year_range_low = stock_data['priceInfo'].get('weekHighLow', {}).get('min', 'N/A')
-            market_cap = stock_data['securityInfo'].get('issuedSize', 'N/A')
-            average_vol = stock_data['preOpenMarket'].get('totalTradedVolume', 'N/A')
-            industry = stock_data['metadata'].get('industry', 'N/A')
-            pd_sector_pe = stock_data['metadata'].get('pdSectorPe', 'N/A')
-            face_value = stock_data['securityInfo'].get('faceValue', 'N/A')
-            issued_size = stock_data['securityInfo'].get('issuedSize', 'N/A')
+            # NSE moved these fields into tradeInfo / info in 2026
+            trade = stock_data.get('tradeInfo') or {}
+            info = stock_data.get('info') or {}
+            sec = stock_data.get('securityInfo') or {}
+            meta = stock_data.get('metadata') or {}
+            mcap = trade.get('totalMarketCap')
+            market_cap = f"₹{_indian(mcap / 1e7)} Cr" if isinstance(mcap, (int, float)) else 'N/A'
+            vol = trade.get('totalTradedVolume')
+            average_vol = _lakh_crore(vol) if isinstance(vol, (int, float)) else 'N/A'
+            industry = info.get('industry') or sec.get('basicIndustry') or 'N/A'
+            pd_sector_pe = sec.get('pdSectorPe') or meta.get('pdSectorPe', 'N/A')
+            face_value = trade.get('faceValue', 'N/A')
+            iss = trade.get('issuedSize')
+            issued_size = _lakh_crore(iss) + " shares" if isinstance(iss, (int, float)) else 'N/A'
 
             return {
                 'companyName': company_name,
@@ -119,7 +155,7 @@ def filter_indices():
         # Select desired columns
         desired_columns = ['index', 'indexSymbol', 'last', 'variation', 'percentChange', 'yearHigh', 'yearLow', 'pe',
                            'oneYearAgo', 'oneMonthAgo', 'oneWeekAgo', 'pb', 'dy']
-        filtered_df = filtered_df[desired_columns]
+        filtered_df = filtered_df[[c for c in desired_columns if c in filtered_df.columns]]
 
         # Convert DataFrame to JSON
         filtered_data = filtered_df.to_dict(orient='records')
@@ -154,6 +190,15 @@ def prev_close_data():
     data = request.json
     symbol = data.get('symbol')
     if symbol:
+        # NSE's 5-year chart series is split/bonus-adjusted and sorted; the old nselib
+        # feed was unadjusted and came back in out-of-order yearly chunks.
+        try:
+            from market import _history
+            pts = _history(symbol.upper(), "5Y")
+            if pts:
+                return jsonify({'previous_close': [{'timestamp': int(t // 1000), 'prevclose': v} for t, v in pts]})
+        except Exception as e:
+            print("prev_close_data fallback:", e)
         response_data = get_price_volume_data(symbol)
         return jsonify(response_data)
     else:

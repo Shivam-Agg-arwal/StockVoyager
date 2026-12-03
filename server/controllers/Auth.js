@@ -1,7 +1,7 @@
 const User = require("../models/User");
 const OTP = require("../models/OTP");
 const OtpGenerator = require("otp-generator");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const Profile = require("../models/Profile");
 const jwt = require("jsonwebtoken");
 const { mailSender } = require("../utils/MailSender");
@@ -42,9 +42,8 @@ exports.sendOTP = async (req, res) => {
         const otpBody = await OTP.create(otpPayload);
         return res.status(200).json({
             success: true,
-            message: "OTP stored successfully",
-            toastMessage: "Kindly Check Your Email for Email Verification",
-            otp,
+            message: "OTP sent",
+            toastMessage: "We've emailed you a 6-digit code. It works for 5 minutes.",
         });
     } catch (error) {
         console.log("error occured  during otp generation ", error);
@@ -96,7 +95,6 @@ exports.signUp = async (req, res) => {
         const recentOtp = await OTP.findOne({ email })
             .sort({ createdAt: -1 })
             .exec();
-        console.log(recentOtp);
         //validating the otp
         if (!recentOtp || recentOtp.length == 0) {
             return res.status(500).json({
@@ -105,13 +103,18 @@ exports.signUp = async (req, res) => {
                 toastMessage: "Technical Error . Retry after some time ",
             });
         } //matching the database otp and the entered otp
-        else if (recentOtp.otp !== otp) {
-            return res.status(500).json({
+        else if (recentOtp.otp !== String(otp)) {
+            // 5 wrong tries and the code stops working, so it can't be guessed
+            const tries = (recentOtp.attempts || 0) + 1;
+            if (tries >= 5) await OTP.deleteMany({ email });
+            else await OTP.updateOne({ _id: recentOtp._id }, { attempts: tries });
+            return res.status(400).json({
                 success: false,
                 message: "Otp do not match ",
-                toastMessage: "Wrong OTP",
+                toastMessage: tries >= 5 ? "Too many wrong codes. Ask for a new one." : `Wrong code. ${5 - tries} tries left.`,
             });
         }
+        await OTP.deleteMany({ email });
 
         //hashing the password by bcrpty for security reasons
         const hashedPassword = await bcrypt.hash(password, 10);
@@ -164,8 +167,6 @@ exports.login = async (req, res) => {
                 toastMessage: "Enter all the details",
             });
         }
-        console.log(email);
-        console.log(password);
         //matching password if user exist
 
         const user = await User.findOne({ emailID: email })
@@ -243,7 +244,6 @@ exports.changePassword = async (req, res) => {
             });
         }
 
-        console.log(oldPassword, "  ", newPassword);
 
         if (await bcrypt.compare(oldPassword, user.password)) {
             const hashedPassword = await bcrypt.hash(newPassword, 10);

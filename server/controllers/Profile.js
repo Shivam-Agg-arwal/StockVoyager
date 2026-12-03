@@ -73,15 +73,10 @@ exports.updateProfile = async (req, res) => {
             userDetails.additionalDetails
         );
 
-        if (gender) {
-            profileDetails.gender = gender;
-        }
-        if (phoneNumber) {
-            profileDetails.phoneNumber = phoneNumber;
-        }
-        if (about) {
-            profileDetails.about = about;
-        }
+        // allow clearing fields: an empty value removes it
+        if (gender !== undefined) profileDetails.gender = gender || undefined;
+        if (phoneNumber !== undefined) profileDetails.phoneNumber = phoneNumber ? Number(String(phoneNumber).replace(/\D/g, "")) : undefined;
+        if (about !== undefined) profileDetails.about = about;
         await profileDetails.save();
 
         if (firstName) {

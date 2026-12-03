@@ -1,0 +1,15 @@
+{
+  "name": "StockVoyager",
+  "short_name": "StockVoyager",
+  "description": "Practice investing in Indian stocks with virtual money at live NSE prices.",
+  "start_url": "/dashboard/profile",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#006BED",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

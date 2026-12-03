@@ -1,5 +1,5 @@
 
-const BASE_URL="https://stockvoyager.onrender.com/api/v1";
+const BASE_URL=(import.meta.env.VITE_API_URL || "http://localhost:4000") + "/api/v1";
 
 export const authenticationEndpoints={
     LOGIN_API:BASE_URL+"/auth/login", 
@@ -7,6 +7,8 @@ export const authenticationEndpoints={
     SIGNUP_API:BASE_URL+"/auth/signUp",
     RESETPASSWORD_API:BASE_URL+"/auth/resetPassword",
     RESETPASSTOKEN_API:BASE_URL+"/auth/resetPasswordToken",
+    DEMO_API:BASE_URL+"/auth/demo",
+    GOOGLE_API:BASE_URL+"/auth/google",
 }
 
 export const updationEndpoints={

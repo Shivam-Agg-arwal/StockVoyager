@@ -1,32 +1,17 @@
-import React, { useState } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Toaster } from "react-hot-toast";
+import { FiCheck } from "react-icons/fi";
+import { Button } from "../ui";
+import { AuthLayout } from "./AuthKit";
 
-const ResetSuccess = () => {
-    const navigate=useNavigate();
-
-    
+export default function ResetSuccess() {
+    const navigate = useNavigate();
     return (
-        <div className="flex flex-col w-full h-screen">
-            <div className="flex flex-col flex-grow justify-center items-center gap-4">
-                <div className="flex flex-col text-center gap-2">
-                    <h2 className="text-4xl">
-                        Reset Complete!
-                    </h2>
-                    <p className="text-2xl">
-                        All done . Your password has been successfully reset
-                    </p>
-                </div>
-
-                <div>
-                    <div onClick={()=>{navigate('/login')}}>
-                        <button className="border-2 p-2 rounded-lg transition-colors hover:bg-grey">Return to login</button>
-                    </div>
-                </div>
-
+        <AuthLayout title="Password reset" subtitle="All done. Log in with your new password.">
+            <div className="flex flex-col gap-5">
+                <div className="w-14 h-14 rounded-2xl bg-upsoft text-up grid place-items-center text-2xl"><FiCheck /></div>
+                <Button size="lg" className="w-full" onClick={() => navigate("/login")}>Go to login</Button>
             </div>
-        </div>
+        </AuthLayout>
     );
-};
-
-export default ResetSuccess;
+}

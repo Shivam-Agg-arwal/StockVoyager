@@ -1,74 +1,27 @@
-const express = require("express");
-const app = express();
-
-const userRoutes = require("./routes/User");
-const profileRoutes = require("./routes/Profile");
-const watchlistRoutes = require("./routes/Watchlist");
-const stockRoutes = require("./routes/Stock");
-const graphRoutes = require("./routes/Graph");
-const transactionRoutes = require("./routes/Transaction");
-const newsRoutes = require("./routes/News");
-const priceStockRoutes = require("./routes/PriceStock");
-
-const { dbConnect } = require("./config/database");
-const cookieParser = require("cookie-parser");
-const fileUpload = require("express-fileupload");
-const { cloudinaryConnect } = require("./config/cloudinary");
-const cors = require("cors");
 require("dotenv").config();
+const app = require("./app");
+const { dbConnect } = require("./config/database");
+const Order = require("./models/Order");
+const { fillPending } = require("./services/orders");
+const { runCorporateActions } = require("./services/corporate");
+const { processIpos } = require("./services/ipo");
 
 const PORT = process.env.PORT || 5000;
-
-app.use(cookieParser());
-app.use(express.json());
-
-const allowedOrigins = [
-    "http://localhost:3000",
-    "https://stock-voyager.vercel.app",
-    "https://stock-voyager-git-main-shivam-aggarwals-projects-361e9df9.vercel.app",
-    "https://stock-voyager-4g2fidvha-shivam-aggarwals-projects-361e9df9.vercel.app"
-];
-
-app.use(
-    cors({
-        origin: function (origin, callback) {
-            if (!origin) return callback(null, true); // Allow requests with no origin (like mobile apps or curl requests)
-            if (allowedOrigins.indexOf(origin) === -1) {
-                const msg =
-                    "The CORS policy for this site does not allow access from the specified Origin.";
-                return callback(new Error(msg), false);
-            }
-            return callback(null, true);
-        },
-        credentials: true,
-    })
-);
-
-app.use(
-    fileUpload({
-        useTempFiles: true,
-        tempFileDir: "/tmp",
-    })
-);
-
 dbConnect();
-cloudinaryConnect();
 
-app.use("/api/v1/auth", userRoutes);
-app.use("/api/v1/profile", profileRoutes);
-app.use("/api/v1/watchlist", watchlistRoutes);
-app.use("/api/v1/stock", stockRoutes);
-app.use("/api/v1/graph", graphRoutes);
-app.use("/api/v1/transaction", transactionRoutes);
-app.use("/api/v1/news", newsRoutes);
-app.use("/api/v1/stockPrice", priceStockRoutes);
-
-app.get("/", (req, res) => {
-    return res.json({
-        success: true,
-        message: "Default route has been running successfully",
-    });
-});
+// Background jobs (in-process; one server instance).
+const log = (name) => (r) => { if (r && (r.filled || r.failed || r.applied || r.allotted || r.listed)) console.log(name, r); };
+const safe = (name, fn) => () => fn().then(log(name)).catch((e) => console.error(name, "failed:", e.message));
+setTimeout(async () => {
+    // an order interrupted mid-fill by a restart is marked failed rather than risk filling twice
+    await Order.updateMany({ status: "filling" }, { status: "failed", reason: "Interrupted by a server restart. Place it again.", doneAt: new Date() }).catch(() => {});
+    safe("orders", fillPending)();
+    safe("corporate", runCorporateActions)();
+    safe("ipo", processIpos)();
+}, 5000);
+setInterval(safe("orders", fillPending), 60 * 1000);
+setInterval(safe("ipo", processIpos), 30 * 60 * 1000);
+setInterval(safe("corporate", runCorporateActions), 6 * 3600 * 1000);
 
 app.listen(PORT, () => {
     console.log(`Your backend is running on ${PORT}`);

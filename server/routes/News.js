@@ -1,3 +1,4 @@
+const { requireCronKey } = require("../middlewares/auth");
 const express = require('express');
 const router=express.Router();
 
@@ -20,7 +21,7 @@ const {
 
 /************************************************************************************************************ */
 
-router.post("/addNews",addNews);
+router.post("/addNews", requireCronKey, addNews);
 router.get("/getAllNews",getAllNews);
 
 

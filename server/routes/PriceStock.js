@@ -1,3 +1,4 @@
+const { requireCronKey } = require("../middlewares/auth");
 const express = require('express');
 const router=express.Router();
 
@@ -23,8 +24,8 @@ const {
 
 /************************************************************************************************************ */
 
-router.post("/updateCurrPrice",updateCurrPrice);
-router.post("/updatePortfolioAmt",updatePortfolioAmt);
+router.post("/updateCurrPrice", requireCronKey, updateCurrPrice);
+router.post("/updatePortfolioAmt", requireCronKey, updatePortfolioAmt);
 
 
 module.exports=router;

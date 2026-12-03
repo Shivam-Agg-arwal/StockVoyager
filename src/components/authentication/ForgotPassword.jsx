@@ -1,121 +1,48 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
-import { authenticationEndpoints } from "../../api/api";
+import { Link } from "react-router-dom";
 import axios from "axios";
-import { MdEmail } from "react-icons/md";
-import { FaLongArrowAltLeft } from "react-icons/fa";
+import toast from "react-hot-toast";
+import { FiMail } from "react-icons/fi";
+import { authenticationEndpoints } from "../../api/api";
+import { Button } from "../ui";
+import { AuthLayout, Field, apiError } from "./AuthKit";
 
-const ForgotPassword = () => {
+export default function ForgotPassword() {
     const [email, setEmail] = useState("");
-    const [emailSent, setEmailSent] = useState(false);
-    const navigate = useNavigate();
+    const [error, setError] = useState("");
+    const [sent, setSent] = useState(false);
+    const [busy, setBusy] = useState(false);
 
-    const { RESETPASSTOKEN_API } = authenticationEndpoints;
-
-    const submitHandler = async (e) => {
-        e.preventDefault();
-        sendMail();
-    };
-
-    const sendMail = async () => {
-        // Implement resend email functionality here
+    const send = async (e) => {
+        e?.preventDefault();
+        if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError("Enter the email you signed up with"); return; }
+        setBusy(true);
         try {
-            const formData = new FormData();
-            formData.append("email", email);
-            console.log(RESETPASSTOKEN_API);
-            const loadingToast = toast.loading("Sending Mail...");
-            const response = await axios.post(RESETPASSTOKEN_API, formData);
-            console.log(response);
-            if (response.data.success) {
-                toast.success(response.data.toastMessage);
-            }
-            toast.dismiss(loadingToast);
-        } catch (error) {
-            if (
-                error.response &&
-                error.response.data &&
-                error.response.data.toastMessage
-            ) {
-                toast.error(error.response.data.toastMessage);
-            } else {
-                toast.error("Reset email sending failed");
-            }
-        }
-        setEmailSent(true);
+            const fd = new FormData();
+            fd.append("email", email.trim());
+            const res = await axios.post(authenticationEndpoints.RESETPASSTOKEN_API, fd);
+            if (res.data.success) { setSent(true); if (sent) toast.success("Link sent again"); }
+        } catch (err) { apiError(err, "Couldn't send the reset link. Try again."); }
+        setBusy(false);
     };
 
     return (
-        <div className="flex flex-col min-h-screen w-full  gap-8  bg-bgWhite">
-            <div className="bg-white mx-auto w-4/12 mt-20 rounded-lg shadow-lg py-10 px-12">
-                <div className="flex flex-row justify-between">
-                    <h2 className=" text-xl font-semibold">
-                        {!emailSent ? "Reset Your Password" : "Check Email"}
-                    </h2>
-                    <div className="flex justify-start items-start">
-                    <Link to="/login" className="cursor-pointer p-2 rounded-md text-black text-xs flex flex-row gap-1 items-center hover:scale-95 text-left ">
-                        <FaLongArrowAltLeft/> Back to login
-                    </Link>
-                    </div>
+        <AuthLayout title={sent ? "Check your inbox" : "Reset your password"}
+            subtitle={sent ? <>If an account exists for <b className="text-ink font-medium">{email}</b>, a reset link is on its way.</> : "Enter your email and we'll send you a link to set a new password."}
+            footer={<Link to="/login" className="text-accent font-medium hover:underline">← Back to login</Link>}>
+            {sent ? (
+                <div className="flex flex-col gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-soft text-accent grid place-items-center text-2xl"><FiMail /></div>
+                    <p className="text-sm text-muted">The link works once and expires soon. Check spam if you don't see it in a few minutes.</p>
+                    <Button kind="ghost" size="lg" className="w-full" onClick={send} disabled={busy}>{busy ? "Sending…" : "Resend link"}</Button>
                 </div>
-                <div className="mx-auto w-11/12 mt-8">
-                    <p className="text-xs">
-                        {!emailSent
-                            ? "Have no fear. We’ll email you instructions to reset your password. If you don't have access to your email, we can try account recovery."
-                            : `We have sent the reset email to ${email}`}
-                    </p>
-
-                    <div>
-                        {!emailSent ? (
-                            <form onSubmit={submitHandler}>
-    
-                                <div className="flex flex-row gap-4 border-b-[2px] border-black items-center p-[1px] pb-0 mt-4 ">
-                                        <div className="flex flex-row items-center mt-1">
-                                            <MdEmail />
-                                        </div>
-                                        <div className="">
-                                            <input
-                                                type="email"
-                                                name="email"
-                                                placeholder="Enter your email"
-                                                className="w-full outline-none h-10  placeholder:text-xs"
-                                                id="email"
-                                                required
-                                                value={email}
-                                        onChange={(e) =>
-                                            setEmail(e.target.value)
-                                        }
-                                                
-                                            />
-                                        </div>
-                                        </div>
-                                <div className="flex flex-row justify-end mt-8">
-                                <button
-                                    type="submit"
-                                    className="text-white bg-btnBlue px-6 py-2 rounded-md hover:scale-95 transition-all duration-200 opacity-85 w-fit font-semibold"
-                                >
-                                    Reset Your Password
-                                </button>
-                                </div>
-                            </form>
-                        ) : (
-                            <div className="flex flex-row justify-end mt-4">
-                                <button
-                                    className="text-white bg-btnBlue px-6 py-2 rounded-md hover:scale-95 transition-all duration-200 opacity-85 w-fit font-semibold"
-                                    onClick={() => {
-                                        sendMail();
-                                    }}
-                                >
-                                    Resend Email
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                    
-                </div>
-            </div>
-        </div>
+            ) : (
+                <form onSubmit={send} className="flex flex-col gap-4" noValidate>
+                    <Field id="fp-email" label="Email" type="email" autoComplete="email" placeholder="you@example.com" value={email}
+                        onChange={(e) => { setEmail(e.target.value); setError(""); }} error={error} />
+                    <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</Button>
+                </form>
+            )}
+        </AuthLayout>
     );
-};
-
-export default ForgotPassword;
+}

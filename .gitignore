@@ -30,3 +30,9 @@ venv/
 .env
 /file.csv
 server/.env
+server/.env.demo
+
+# Python
+__pycache__/
+*.pyc
+pyserver/PythonServer/file.csv
