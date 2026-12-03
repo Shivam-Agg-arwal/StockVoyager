@@ -19,10 +19,15 @@ exports.mailSender=async(email,title,body)=>{
             subject:`${title}`,
             html:`${body}`
         })
-        console.log(info);
+        // the subject can contain the sign-up code, so it isn't logged
+        console.log(`Email sent (${info.response || "ok"})`);
         return info;
     }
     catch(error){
-        console.log("Error occuring in mail sending config",error);
+        console.log("Email couldn't be sent:", error.code || "", error.response || error.message);
+        // let the caller tell the user, instead of pretending the email went out
+        const e = new Error("MAIL_FAILED");
+        e.code = "MAIL_FAILED";
+        throw e;
     }
 }

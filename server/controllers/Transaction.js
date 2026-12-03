@@ -12,7 +12,7 @@ exports.deleteTransaction = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "User id field could not be fetched",
-                toastMessage: "Technical Error! Try to login again ",
+                toastMessage: "Something went wrong. Log in again and retry.",
             });
         }
 
@@ -35,7 +35,7 @@ exports.deleteTransaction = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "User not found",
-                toastMessage: "Technical Error! Try to login again ",
+                toastMessage: "Something went wrong. Log in again and retry.",
             });
         }
         userDetails.transactions = userDetails.transactions.filter(
@@ -58,7 +58,7 @@ exports.deleteTransaction = async (req, res) => {
         res.status(200).json({
             success: true,
             message: "Transaction deleted successful",
-            toastMessage: "Transaction deleted successfully! ",
+            toastMessage: "Transaction deleted",
             data: updatedUser,
         });
     } catch (error) {
@@ -67,7 +67,7 @@ exports.deleteTransaction = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Transaction deletion failed",
-            toastMessage: "Technical Error  ",
+            toastMessage: "Something went wrong. Try again in a minute.",
             error: error.message,
         });
     }

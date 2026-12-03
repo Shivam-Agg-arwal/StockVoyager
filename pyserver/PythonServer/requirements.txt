@@ -2,6 +2,6 @@ nselib==2.5.1
 nsepython==2.101
 flask-cors==4.0.1
 pandas==2.2.2
-gunicorn==20.1.0
+gunicorn==23.0.0
 six
 flask

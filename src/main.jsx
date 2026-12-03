@@ -4,7 +4,7 @@ import App from './App.jsx';
 import './index.css';
 import { Provider } from 'react-redux';
 import store from './components/store/store';
-import { Toaster } from 'react-hot-toast';
+import AppToaster from './components/ui/AppToaster';
 import { BrowserRouter } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -32,7 +32,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <Provider store={store}>
       <BrowserRouter>
         <App />
-        <Toaster/>
+        <AppToaster />
       </BrowserRouter>
     </Provider>
   </React.StrictMode>

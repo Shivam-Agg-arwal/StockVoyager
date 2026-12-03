@@ -21,11 +21,8 @@ const otpSchema=new mongoose.Schema({
 
 // function to send verification email
 async function sendVerificationEmail(email,otp){
-    try{
+    {
         await mailSender(email, `${otp} is your StockVoyager code`, emailTemplate("Verify your email", `<p>Use this code to finish signing up. It works for 5 minutes.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:20px 0;color:#0e1a2e">${otp}</p><p style="color:#5d6b82;font-size:13px">If you didn't try to sign up, you can ignore this email.</p>`));
-    }
-    catch(error){
-        console.log("Error occured while sending email ",error);
     }
 }
 // pre middleware to call verfication function :before saving

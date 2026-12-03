@@ -41,6 +41,8 @@ before(async () => {
     process.env.GROQ_API_URL = `http://127.0.0.1:${py.address().port}/ai`;
     require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
     process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
+    // tests must never send real email
+    delete process.env.MAIL_HOST;
     const url = (process.env.TEST_DATABASE_URL || "mongodb://127.0.0.1:27017/") .replace(/\/[^/]*$/, "/") + "stockvoyager_test";
     mongoose = require("mongoose");
     await mongoose.connect(url);
@@ -346,4 +348,7 @@ test("security: no password hash, reset token or OTP ever reaches the browser", 
     const o = await post("/auth/sendOTP", { email: "fresh-signup@stockvoyager.test" });
     assert.equal(o.body.otp, undefined);
     assert.ok(await OTP.findOne({ email: "fresh-signup@stockvoyager.test" }));
+    // asking again right away doesn't create (and email) a second code
+    await post("/auth/sendOTP", { email: "fresh-signup@stockvoyager.test" });
+    assert.equal(await OTP.countDocuments({ email: "fresh-signup@stockvoyager.test" }), 1);
 });

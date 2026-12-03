@@ -47,11 +47,10 @@ exports.resetPasswordToken = async (req, res) => {
             "Error occured during token generation for reset password",
             error
         );
-        return res.status(500).json({
+        return res.status(error.code === "MAIL_FAILED" ? 502 : 500).json({
             success: false,
-            message: "Error during Reset Password Token Generation ",
-            toastMessage: "Technical Error !",
-            error,
+            message: "Reset email not sent",
+            toastMessage: error.code === "MAIL_FAILED" ? "We couldn't send the reset email right now. Try again in a minute." : "Something went wrong. Try again in a minute.",
         });
     }
 };
@@ -107,14 +106,14 @@ exports.resetPassword = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Password was updated Successfully",
-            toastMessage: "Password Reset successfully",
+            toastMessage: "Password reset. Log in with your new password.",
         });
     } catch (error) {
         console.log("Error occured during password updation ", error);
         return res.status(500).json({
             success: false,
             message: "Error occured while updating the password",
-            toastMessage: "Technical Error !",
+            toastMessage: "Something went wrong. Try again in a minute.",
         });
     }
 };

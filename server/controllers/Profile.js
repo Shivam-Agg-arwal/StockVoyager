@@ -32,13 +32,13 @@ exports.updateDisplayPicture = async (req, res) => {
             success: true,
             message: `Image Updated successfully`,
             data: updatedUser,
-            toastMessage:"Your Profile Image was updated Successfully",
+            toastMessage:"Photo updated",
         });
     } catch (error) {
         return res.status(500).json({
             success: false,
             message: error.message,
-            toastMessage:"Technical Error ! ",
+            toastMessage:"Something went wrong. Try again in a minute.",
         });
     }
 };
@@ -55,7 +55,7 @@ exports.updateProfile = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "User id field could not be fetched",
-                toastMessage:"Technical Error : Try by login again ",
+                toastMessage:"Something went wrong. Log in again and retry.",
             });
         }
 
@@ -66,7 +66,7 @@ exports.updateProfile = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "User not found",
-                toastMessage:"Tehnical Error!",
+                toastMessage:"Something went wrong. Try again in a minute.",
             });
         }
         const profileDetails = await Profile.findById(
@@ -98,7 +98,7 @@ exports.updateProfile = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Profile updated successfully",
-            toastMessage:"Your profile was updated successfully",
+            toastMessage:"Profile saved",
             data: updatedUser,
         });
     } catch (error) {
@@ -106,7 +106,7 @@ exports.updateProfile = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Profile updated failed",
-            toastMessage:"echnical Error !",
+            toastMessage:"Something went wrong. Try again in a minute.",
         });
     }
 };

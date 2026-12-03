@@ -36,3 +36,4 @@ server/.env.demo
 __pycache__/
 *.pyc
 pyserver/PythonServer/file.csv
+server/.env.before-cleanup

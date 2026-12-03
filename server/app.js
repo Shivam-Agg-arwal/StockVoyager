@@ -25,11 +25,11 @@ if (process.env.TRUST_PROXY) app.set("trust proxy", 1);
 app.use(cookieParser());
 app.use(express.json({ limit: "400kb" }));
 
+// Sites allowed to call this API: localhost plus FRONTEND_URL / ALLOWED_ORIGINS (comma-separated) from the host's settings
 const allowedOrigins = [
     "http://localhost:3000",
     "https://stock-voyager.vercel.app",
-    "https://stock-voyager-git-main-shivam-aggarwals-projects-361e9df9.vercel.app",
-    "https://stock-voyager-4g2fidvha-shivam-aggarwals-projects-361e9df9.vercel.app"
+    ...[process.env.FRONTEND_URL, ...(process.env.ALLOWED_ORIGINS || "").split(",")].map((s) => (s || "").trim().replace(/\/$/, "")).filter(Boolean),
 ];
 
 app.use(

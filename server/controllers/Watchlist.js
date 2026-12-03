@@ -12,7 +12,7 @@ exports.addToWatchlist = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "User id field could not be fetched",
-                toastMessage: "Technical Error! Try to login again ",
+                toastMessage: "Something went wrong. Log in again and retry.",
             });
         }
 
@@ -23,7 +23,7 @@ exports.addToWatchlist = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "User not found",
-                toastMessage: "Technical Error! ",
+                toastMessage: "Something went wrong. Try again in a minute.",
             });
         }
 
@@ -53,7 +53,7 @@ exports.addToWatchlist = async (req, res) => {
                 return res.status(500).json({
                     success: false,
                     message: "Error adding symbol to watchlist",
-                    toastMessage: "Technical Error!  ",
+                    toastMessage: "Something went wrong. Try again in a minute.",
                     error: error.message,
                 });
             }
@@ -70,7 +70,7 @@ exports.addToWatchlist = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Watchlist updated failed",
-            toastMessage: "Technical Error! ",
+            toastMessage: "Something went wrong. Try again in a minute.",
             error: error,
         });
     }
@@ -88,7 +88,7 @@ exports.removeFromWatchlist = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "User id field could not be fetched",
-                toastMessage: "Technical Error! Try to login again ",
+                toastMessage: "Something went wrong. Log in again and retry.",
             });
         }
 
@@ -99,7 +99,7 @@ exports.removeFromWatchlist = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "User not found",
-                toastMessage: "Technical Error! Try to login again ",
+                toastMessage: "Something went wrong. Log in again and retry.",
             });
         }
 
@@ -131,7 +131,7 @@ exports.removeFromWatchlist = async (req, res) => {
                 return res.status(500).json({
                     success: false,
                     message: "Error removing symbol to watchlist",
-                    toastMessage: "Technical Error!",
+                    toastMessage: "Something went wrong. Try again in a minute.",
                     error: error.message,
                 });
             }
@@ -148,7 +148,7 @@ exports.removeFromWatchlist = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Watchlist updated failed",
-            toastMessage: "Technical Error! ",
+            toastMessage: "Something went wrong. Try again in a minute.",
             error: error,
         });
     }

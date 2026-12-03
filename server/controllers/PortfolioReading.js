@@ -13,7 +13,7 @@ exports.addToGraph = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "User id field could not be fetched",
-                toastMessage: "Technical Error : Kindly try to login again",
+                toastMessage: "Something went wrong. Log in again and retry.",
             });
         }
 
@@ -24,7 +24,7 @@ exports.addToGraph = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "User not found",
-                toastMessage: "Technical Error, Kindly try again after some time ",
+                toastMessage: "Something went wrong. Try again in a minute.",
             });
         }
 
@@ -52,7 +52,7 @@ exports.addToGraph = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Graph updated failed",
-            toastMessage: "Technical Error: Try again after some time ",
+            toastMessage: "Something went wrong. Try again in a minute.",
             error: error
         });
     }
@@ -90,7 +90,7 @@ exports.updateEveryonesGraph = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Graph updated failed",
-            toastMessage: "Technical Error: Try again after some time ",
+            toastMessage: "Something went wrong. Try again in a minute.",
             error: error
         });
     }

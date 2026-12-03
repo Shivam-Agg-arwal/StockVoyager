@@ -31,7 +31,7 @@ exports.updateCurrPrice = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Price updation failed",
-            toastMessage: "Technical Error! ",
+            toastMessage: "Something went wrong. Try again in a minute.",
             error: error,
         });
     }

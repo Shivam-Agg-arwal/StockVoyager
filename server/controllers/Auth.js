@@ -23,6 +23,12 @@ exports.sendOTP = async (req, res) => {
             });
         }
 
+        // a code sent in the last 30 seconds is still on its way: don't send another (each new code replaces the last)
+        const recent = await OTP.findOne({ email, createdAt: { $gt: new Date(Date.now() - 30000) } });
+        if (recent) {
+            return res.status(200).json({ success: true, message: "OTP already sent", toastMessage: "We just sent you a code. Check your inbox (and spam). You can ask for a new one in 30 seconds." });
+        }
+
         let otp = 0;
         let existingOTP;
         //generating a otp till we get a unique otp
@@ -46,12 +52,13 @@ exports.sendOTP = async (req, res) => {
             toastMessage: "We've emailed you a 6-digit code. It works for 5 minutes.",
         });
     } catch (error) {
-        console.log("error occured  during otp generation ", error);
-        return res.status(500).json({
+        console.log("OTP could not be sent:", error.code || error.message);
+        return res.status(error.code === "MAIL_FAILED" ? 502 : 500).json({
             success: false,
-            message: "OTP GENERATION FALED",
-            toastMessage: "Technical Error : Try Again After some time ",
-            error,
+            message: "OTP not sent",
+            toastMessage: error.code === "MAIL_FAILED"
+                ? "We couldn't send the code email right now. Try again in a minute."
+                : "Something went wrong. Try again in a minute.",
         });
     }
 };
@@ -68,7 +75,7 @@ exports.signUp = async (req, res) => {
             return res.status(401).json({
                 success: false,
                 message: "All fields are mandatory",
-                toastMessage: "Enter all the details properly . Retry !",
+                toastMessage: "Fill in every field and try again.",
             });
         }
 
@@ -100,7 +107,7 @@ exports.signUp = async (req, res) => {
             return res.status(500).json({
                 success: false,
                 message: "OTP NOT FOUND",
-                toastMessage: "Technical Error . Retry after some time ",
+                toastMessage: "Something went wrong. Try again in a minute.",
             });
         } //matching the database otp and the entered otp
         else if (recentOtp.otp !== String(otp)) {
@@ -141,7 +148,7 @@ exports.signUp = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Signup was successfull",
-            toastMessage: "Signup Successfull",
+            toastMessage: "Account created. Welcome to StockVoyager!",
             userResponse,
         });
     } catch (error) {
@@ -149,7 +156,7 @@ exports.signUp = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Signup failed",
-            toastMessage: "Technical Error. Retry After some time ",
+            toastMessage: "Something went wrong. Try again in a minute.",
         });
     }
 };
@@ -180,7 +187,7 @@ exports.login = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "User needs to signup first",
-                toastMessage: "Email not registered!",
+                toastMessage: "We couldn't find an account with that email.",
             });
         }
 
@@ -207,7 +214,7 @@ exports.login = async (req, res) => {
                 user,
                 token,
                 message: "Login was successfull",
-                toastMessage: "Login Successfull",
+                toastMessage: "Welcome back!",
             });
         } else {
             //password dont match
@@ -222,7 +229,7 @@ exports.login = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Login failed",
-            toastMessage: "Technical Error. Retry After some time",
+            toastMessage: "Something went wrong. Try again in a minute.",
         });
     }
 };
@@ -270,14 +277,14 @@ exports.changePassword = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Password was changed successfully",
-            toastMessage: "Password Changed Successfully",
+            toastMessage: "Password changed",
         });
     } catch (error) {
         console.log("Password updation failed", error);
         return res.status(500).json({
             success: false,
             message: "Error during password updation ",
-            toastMessage: "Technical Error, Retry After some time",
+            toastMessage: "Something went wrong. Try again in a minute.",
         });
     }
 };
